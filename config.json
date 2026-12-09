@@ -7,5 +7,11 @@
   ],
   "max_nuove_per_giro": 5,
   "frase_finale": "Preview:",
-  "peso_massimo_mb_mp4": 15
+  "peso_massimo_mb_mp4": 15,
+  "archivio": {
+    "attivo": true,
+    "max_coda": 10,
+    "riserva": 2,
+    "max_per_giro": 2
+  }
 }

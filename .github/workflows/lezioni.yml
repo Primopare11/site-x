@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       ultime: { description: "Tratta come nuove le ultime N lezioni (0 = solo le davvero nuove)", default: "0" }
+      diagnosi: { description: "Solo diagnosi dell'API di Buffer (schema e conteggio coda), senza pubblicare", type: boolean, default: false }
 permissions: { contents: write }
 concurrency: lezioni
 jobs:
@@ -12,12 +13,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - run: python3 lezioni_x.py --ultime "${{ inputs.ultime || 0 }}"
-        env: { VIDEO_URL_BASE: "${{ vars.VIDEO_URL_BASE }}" }
+      - name: Diagnosi Buffer
+        if: ${{ inputs.diagnosi }}
+        run: python3 lezioni_x.py --diagnosi
+        env: { BUFFER_TOKEN: "${{ secrets.BUFFER_TOKEN }}" }
+      - if: ${{ !inputs.diagnosi }}
+        run: python3 lezioni_x.py --ultime "${{ inputs.ultime || 0 }}"
+        env: { VIDEO_URL_BASE: "${{ vars.VIDEO_URL_BASE }}", BUFFER_TOKEN: "${{ secrets.BUFFER_TOKEN }}" }
       - name: Salva stato e video
+        if: ${{ !inputs.diagnosi }}
         run: |
           git config user.name "lezioni-x"; git config user.email "lezioni-x@users.noreply.github.com"
           git add stato video; git diff --cached --quiet || { git commit -m "Nuove lezioni"; git push; }
       - name: Post in coda su Buffer
+        if: ${{ !inputs.diagnosi }}
         env: { BUFFER_TOKEN: "${{ secrets.BUFFER_TOKEN }}", BUFFER_CHANNEL_ID: "${{ vars.BUFFER_CHANNEL_ID }}" }
         run: python3 lezioni_x.py --buffer
