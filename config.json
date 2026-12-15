@@ -13,5 +13,6 @@
     "max_coda": 10,
     "riserva": 2,
     "max_per_giro": 2
-  }
+  },
+  "raddoppia_risoluzione": true
 }

@@ -65,13 +65,13 @@ def componi_testo(l, cfg):
     if len(t) > spazio: t = t[: max(spazio - 1, 0)].rstrip() + "…"
     return f"{t}\n\n{cfg.get('frase_finale', '').strip()} {l['url']}\n\n{tag}".strip()
 
-def converti(gif_bytes, destinazione, tetto_mb):
+def converti(gif_bytes, destinazione, tetto_mb, ingrandisci=False):
     tmp = destinazione.with_suffix(".gif"); tmp.write_bytes(gif_bytes)
     try:
         # qualità più alta che sta nel tetto: prova dal CRF più basso (migliore) e si ferma al primo MP4 abbastanza leggero
         for crf in (10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 33, 36):
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp), "-movflags", "+faststart", "-pix_fmt", "yuv420p",
-                            "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-an", str(destinazione)], check=True)
+                            "-vf", "scale=iw*2:ih*2:flags=lanczos" if ingrandisci else "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-an", str(destinazione)], check=True)
             if destinazione.stat().st_size / 1024 / 1024 <= tetto_mb: break
         print(f"  CRF {crf}")
     finally: tmp.unlink(missing_ok=True)
@@ -133,7 +133,7 @@ def prepara(u, l, cfg):
     testo = componi_testo(l, cfg); nome = nome_sicuro(u); mp4 = RADICE / "video" / f"{nome}.mp4"; avviso = ""
     if l["gif"]:
         tetto = cfg.get("peso_massimo_mb_mp4", 15)
-        mb = converti(scarica(l["gif"], binario=True, limite=60 * 1024 * 1024), mp4, tetto); print(f"  MP4 {mb:.1f} MB")
+        mb = converti(scarica(l["gif"], binario=True, limite=60 * 1024 * 1024), mp4, tetto, cfg.get("raddoppia_risoluzione", False)); print(f"  MP4 {mb:.1f} MB")
         if mb > tetto: avviso = f"\n\n⚠️ L'MP4 pesa {mb:.1f} MB, oltre il limite di {tetto} MB di Buffer: va ridotto prima di caricarlo."
     else: avviso = "\n\n⚠️ Non ho trovato la GIF di anteprima in questa pagina: il video va aggiunto a mano."
     (RADICE / "uscita" / f"{nome}.titolo.txt").write_text(f"Nuova lezione: {l['titolo']}"[:200])
