@@ -2,6 +2,7 @@
 
 Ogni 3 ore (GitHub Actions) legge il feed JSON del sito (`feed_url` in `config.json`; in mancanza, la sitemap). Per ogni lezione nuova scarica la GIF di anteprima, la converte in MP4
 e manda a Buffer il post (testo + video) che va nel prossimo slot libero della coda e si pubblica da solo. Il video sta in `video/`.
+Se l'anteprima è un'immagine fissa (JPG, PNG o GIF di un solo fotogramma) va a Buffer come immagine, in `video/*.jpg`.
 Per revisionare i post prima della pubblicazione, rimetti `"saveToDraft": True` in `manda_a_buffer()` (`lezioni_x.py`): finiscono in Buffer come bozze, fuori dagli slot.
 
 ## Per attivarlo
